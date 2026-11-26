@@ -3,10 +3,59 @@ version: 2
 sources:
   - name: raw
     schema: gz_raw_data
+    description: Greenweez ham verileri (satış, ürün, nakliye)
     tables:
       - name: sales
         identifier: raw_gz_sales
+        description: Satışlar. Her satır, bir siparişteki bir ürün.
+        config: 
+          loaded_at_field: "CAST(date_date AS TIMESTAMP)"
+          freshness: 
+            warn_after: 
+              count: 90
+              period: day
+            
+        tests: # name, identifier, columns ile aynı hizada
+          - unique:
+              column_name: "CONCAT(CAST(orders_id AS STRING), '-', CAST(pdt_id AS STRING))"
+        columns:
+          - name: date_date
+            description: Satın alma tarihi
+          - name: orders_id
+            description: Sipariş kimliği
+          - name: pdt_id
+            description: Ürün kimliği
+          - name: revenue
+            description: Bu ürün satırından gelen gelir
+          - name: quantity
+            description: Satılan adet
+
       - name: product
         identifier: raw_gz_product
+        description: Ürünler ve satın alma fiyatları
+        columns:
+          - name: products_id
+            description: Ürün kimliği (birincil anahtar)
+            tests:
+              - unique
+              - not_null
+          - name: purchSE_PRICE
+            description: Ürünün satın alma fiyatı
+
       - name: ship
         identifier: raw_gz_ship
+        description: Sipariş başına nakliye bilgisi
+        columns:
+          - name: orders_id
+            description: Sipariş kimliği (birincil anahtar)
+            tests:
+              - unique
+              - not_null
+          - name: shipping_fee
+            description: Müşterinin nakliye için ödediği tutar
+          - name: shipping_fee_1
+            description: shipping_fee'nin kopyası (staging'de çıkarıldı)
+          - name: logCost
+            description: Siparişi hazırlama (lojistik) maliyeti
+          - name: ship_cost
+            description: Şirketin kargo firmasına ödediği tutar
